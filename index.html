@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trivia Empresarial Premium</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0f0c29;
+    --bg2:#24243e;
+    --bg3:#302b63;
+    --card:#1c1842;
+    --card-hover:#2a2560;
+    --neon:#39ff14;
+    --neon-soft:rgba(57,255,20,.15);
+    --red:#ff3b5c;
+    --red-soft:rgba(255,59,92,.15);
+    --gold:#ffd54a;
+    --txt:#eef0ff;
+    --muted:#9a97c7;
+    --accent:#7b5cff;
+    --accent2:#00e5ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:'Poppins',sans-serif;
+    background:linear-gradient(135deg,#0f0c29 0%,#302b63 50%,#24243e 100%);
+    background-attachment:fixed;
+    color:var(--txt);
+    min-height:100vh;
+    overflow-x:hidden;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:24px 16px 60px;
+  }
+  /* subtle animated bg blobs */
+  body::before,body::after{
+    content:"";position:fixed;border-radius:50%;filter:blur(90px);opacity:.35;z-index:0;
+    pointer-events:none;
+  }
+  body::before{width:480px;height:480px;background:#7b5cff;top:-120px;left:-120px;animation:float1 14s ease-in-out infinite}
+  body::after{width:420px;height:420px;background:#00e5ff;bottom:-140px;right:-120px;animation:float2 16s ease-in-out infinite}
+  @keyframes float1{50%{transform:translate(60px,40px) scale(1.1)}}
+  @keyframes float2{50%{transform:translate(-50px,-30px) scale(1.05)}}
+
+  .app{width:100%;max-width:860px;position:relative;z-index:2}
+
+  .screen{display:none;animation:fadeIn .5s ease}
+  .screen.active{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+  .panel{
+    background:rgba(28,24,66,.72);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border:1px solid rgba(123,92,255,.28);
+    border-radius:24px;
+    padding:32px;
+    box-shadow:0 20px 60px rgba(0,0,0,.45);
+  }
+
+  /* ---------- HEADER / TITLE ---------- */
+  .brand{text-align:center;margin-bottom:26px}
+  .brand .logo{
+    font-size:14px;letter-spacing:6px;text-transform:uppercase;color:var(--accent2);
+    font-weight:600;margin-bottom:8px;
+  }
+  .brand h1{
+    font-size:clamp(28px,6vw,46px);font-weight:900;line-height:1.05;
+    background:linear-gradient(90deg,#7b5cff,#00e5ff,#39ff14);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    text-shadow:0 0 40px rgba(123,92,255,.3);
+  }
+  .brand p{color:var(--muted);margin-top:10px;font-weight:300;font-size:15px}
+
+  label.field-label{display:block;font-size:13px;font-weight:600;letter-spacing:.5px;color:var(--muted);margin:18px 0 10px;text-transform:uppercase}
+
+  input[type=text]{
+    width:100%;padding:16px 18px;border-radius:14px;border:1px solid rgba(123,92,255,.35);
+    background:rgba(15,12,41,.6);color:var(--txt);font-family:inherit;font-size:16px;font-weight:500;
+    transition:.25s;
+  }
+  input[type=text]:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 4px rgba(0,229,255,.15)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:10px}
+  .chip{
+    flex:1 1 calc(33.33% - 10px);min-width:120px;text-align:center;
+    padding:14px 10px;border-radius:14px;cursor:pointer;font-weight:600;font-size:14px;
+    background:rgba(15,12,41,.5);border:1.5px solid rgba(123,92,255,.3);transition:.2s;
+    user-select:none;display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .chip .ico{font-size:18px}
+  .chip:hover{transform:translateY(-2px);border-color:var(--accent2)}
+  .chip.sel{
+    background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;
+    color:#fff;box-shadow:0 8px 24px rgba(123,92,255,.4);
+  }
+  .chip.diff.sel{background:linear-gradient(135deg,var(--neon),#11d18c);color:#072b13}
+
+  .btn{
+    width:100%;margin-top:28px;padding:18px;border:none;border-radius:16px;cursor:pointer;
+    font-family:inherit;font-size:17px;font-weight:800;letter-spacing:.5px;color:#fff;
+    background:linear-gradient(135deg,#7b5cff,#00e5ff);transition:.25s;
+    box-shadow:0 12px 30px rgba(123,92,255,.45);text-transform:uppercase;
+  }
+  .btn:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,229,255,.5)}
+  .btn:active{transform:translateY(0)}
+  .btn.ghost{background:rgba(123,92,255,.18);box-shadow:none;border:1px solid rgba(123,92,255,.4)}
+  .btn.ghost:hover{background:rgba(123,92,255,.3)}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+  /* ---------- GAME TOPBAR ---------- */
+  .topbar{display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+  .player-tag{
+    display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;
+    background:rgba(15,12,41,.6);padding:8px 14px;border-radius:30px;border:1px solid rgba(123,92,255,.3);
+  }
+  .player-tag .av{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+  .cat-pill{font-size:12px;padding:6px 12px;border-radius:30px;background:var(--neon-soft);color:var(--neon);font-weight:600}
+
+  .score-box{margin-left:auto;text-align:right}
+  .score-box .lbl{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+  .score-box .val{font-size:24px;font-weight:900;color:var(--gold);line-height:1}
+
+  .streak{
+    display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;
+    padding:6px 12px;border-radius:30px;background:rgba(255,213,74,.12);color:var(--gold);
+    border:1px solid rgba(255,213,74,.35);transition:.3s;
+  }
+  .streak.pulse{animation:streakPulse .5s}
+  @keyframes streakPulse{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+
+  /* progress bar */
+  .progress-wrap{margin-bottom:22px}
+  .progress-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500}
+  .progress-track{height:10px;border-radius:10px;background:rgba(15,12,41,.7);overflow:hidden}
+  .progress-fill{height:100%;width:0;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--neon));transition:width .5s ease}
+
+  /* question area */
+  .q-head{display:flex;align-items:center;gap:18px;margin-bottom:22px}
+  .timer{position:relative;width:74px;height:74px;flex-shrink:0}
+  .timer svg{transform:rotate(-90deg)}
+  .timer .ring-bg{fill:none;stroke:rgba(255,255,255,.08);stroke-width:7}
+  .timer .ring{fill:none;stroke:var(--accent2);stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset 1s linear,stroke .3s}
+  .timer .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px}
+  .timer.danger .ring{stroke:var(--red)}
+  .timer.danger .num{color:var(--red)}
+  .timer.danger{animation:tick .5s infinite}
+  @keyframes tick{50%{transform:scale(1.06)}}
+
+  .question{font-size:clamp(19px,3.4vw,26px);font-weight:700;line-height:1.35;flex:1}
+
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:560px){.options{grid-template-columns:1fr}}
+  .opt{
+    display:flex;align-items:center;gap:14px;text-align:left;cursor:pointer;
+    background:var(--card);border:1.5px solid rgba(123,92,255,.28);border-radius:16px;
+    padding:18px;font-family:inherit;font-size:16px;font-weight:500;color:var(--txt);transition:.18s;
+    position:relative;overflow:hidden;
+  }
+  .opt:hover{transform:translateY(-3px);border-color:var(--accent2);background:var(--card-hover)}
+  .opt .key{
+    width:38px;height:38px;flex-shrink:0;border-radius:11px;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:17px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;
+  }
+  .opt.correct{border-color:var(--neon);background:var(--neon-soft);box-shadow:0 0 28px rgba(57,255,20,.4)}
+  .opt.correct .key{background:linear-gradient(135deg,var(--neon),#11d18c);color:#062b12}
+  .opt.wrong{border-color:var(--red);background:var(--red-soft);box-shadow:0 0 28px rgba(255,59,92,.35)}
+  .opt.wrong .key{background:linear-gradient(135deg,var(--red),#ff7a90)}
+  .opt.dim{opacity:.4}
+  .opt.locked{cursor:default;pointer-events:none}
+  .opt.shake{animation:shake .5s}
+  @keyframes shake{0%,100%{transform:translateX(0)}15%{transform:translateX(-12px)}30%{transform:translateX(11px)}45%{transform:translateX(-8px)}60%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+
+  /* explanation */
+  .explain{
+    margin-top:18px;padding:16px 18px;border-radius:14px;font-size:14.5px;line-height:1.5;
+    background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.25);
+    display:none;animation:fadeIn .35s;
+  }
+  .explain.show{display:block}
+  .explain b{color:var(--accent2)}
+
+  /* floating points */
+  .float-pts{
+    position:fixed;z-index:50;font-weight:900;font-size:34px;color:var(--neon);
+    text-shadow:0 0 18px rgba(57,255,20,.8);pointer-events:none;animation:floatUp 1.1s ease-out forwards;
+  }
+  @keyframes floatUp{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1;transform:translateY(-20px) scale(1.2)}100%{opacity:0;transform:translateY(-110px) scale(1)}}
+
+  /* ---------- RESULTS ---------- */
+  .result-hero{text-align:center;margin-bottom:24px}
+  .level-badge{
+    display:inline-block;padding:8px 22px;border-radius:30px;font-weight:800;letter-spacing:1px;
+    font-size:14px;text-transform:uppercase;margin-bottom:14px;
+  }
+  .big-score{font-size:clamp(48px,12vw,84px);font-weight:900;line-height:1;
+    background:linear-gradient(90deg,var(--gold),#ff9f43);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .big-score-lbl{color:var(--muted);font-size:14px;letter-spacing:2px;text-transform:uppercase;margin-top:6px}
+
+  .result-grid{display:grid;grid-template-columns:240px 1fr;gap:24px;margin:26px 0}
+  @media(max-width:680px){.result-grid{grid-template-columns:1fr}}
+  .ring-card,.radar-card{
+    background:rgba(15,12,41,.5);border:1px solid rgba(123,92,255,.25);border-radius:18px;padding:20px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
+  .card-title{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;font-weight:600;align-self:flex-start}
+  .pct-ring{position:relative;width:170px;height:170px}
+  .pct-ring svg{transform:rotate(-90deg)}
+  .pct-ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .pct-ring .num b{font-size:40px;font-weight:900;color:var(--neon)}
+  .pct-ring .num span{font-size:12px;color:var(--muted);letter-spacing:1px}
+
+  .answers-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+  .answers-table th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:10px 12px;border-bottom:1px solid rgba(123,92,255,.2)}
+  .answers-table td{padding:12px;border-bottom:1px solid rgba(123,92,255,.1);vertical-align:top}
+  .answers-table tr:last-child td{border-bottom:none}
+  .tag-ok{color:var(--neon);font-weight:700}
+  .tag-no{color:var(--red);font-weight:700}
+  .q-mini{font-weight:500;line-height:1.35}
+  .q-sub{color:var(--muted);font-size:12px;margin-top:3px}
+
+  .section-title{font-size:16px;font-weight:700;margin:26px 0 12px;display:flex;align-items:center;gap:8px}
+
+  .history-list{display:flex;flex-direction:column;gap:8px}
+  .hist-row{display:flex;align-items:center;gap:12px;background:rgba(15,12,41,.5);border:1px solid rgba(123,92,255,.2);border-radius:12px;padding:12px 16px}
+  .hist-rank{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;background:rgba(123,92,255,.25);flex-shrink:0}
+  .hist-rank.g1{background:linear-gradient(135deg,#ffd54a,#ff9f43);color:#3a2400}
+  .hist-rank.g2{background:linear-gradient(135deg,#cfd8e3,#9aa6b8);color:#22272e}
+  .hist-rank.g3{background:linear-gradient(135deg,#e0985a,#b06a35);color:#2a1404}
+  .hist-name{font-weight:600}
+  .hist-meta{color:var(--muted);font-size:12px}
+  .hist-score{margin-left:auto;font-weight:800;color:var(--gold);font-size:17px}
+  .hist-empty{color:var(--muted);text-align:center;padding:20px;font-size:14px}
+
+  .btn-row{display:flex;gap:12px;margin-top:24px}
+  .btn-row .btn{margin-top:0}
+
+  .err-msg{color:var(--red);font-size:13px;margin-top:10px;font-weight:600;min-height:18px}
+
+  /* confetti canvas */
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:60;display:none}
+
+  .footnote{text-align:center;color:var(--muted);font-size:12px;margin-top:22px;font-weight:300}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="app">
+
+  <!-- ============ START SCREEN ============ -->
+  <section id="start" class="screen active">
+    <div class="panel">
+      <div class="brand">
+        <div class="logo">Business Quiz</div>
+        <h1>Trivia Empresarial</h1>
+        <p>Pon a prueba tu conocimiento sobre los negocios de América Latina</p>
+      </div>
+
+      <label class="field-label">Nombre del jugador</label>
+      <input id="playerName" type="text" maxlength="20" placeholder="Escribe tu nombre…" autocomplete="off">
+
+      <label class="field-label">Categoría</label>
+      <div class="chips" id="catChips"></div>
+
+      <label class="field-label">Dificultad</label>
+      <div class="chips" id="diffChips">
+        <div class="chip diff" data-diff="facil">🟢 Fácil</div>
+        <div class="chip diff sel" data-diff="medio">🟡 Medio</div>
+        <div class="chip diff" data-diff="dificil">🔴 Difícil</div>
+      </div>
+
+      <div class="err-msg" id="startErr"></div>
+      <button class="btn" id="startBtn">🚀 Empezar juego</button>
+      <p class="footnote">10 rondas · 20s por pregunta · multiplicador de racha</p>
+    </div>
+  </section>
+
+  <!-- ============ GAME SCREEN ============ -->
+  <section id="game" class="screen">
+    <div class="panel">
+      <div class="topbar">
+        <div class="player-tag"><span class="av" id="avatar">?</span><span id="gName">Jugador</span></div>
+        <span class="cat-pill" id="gCat">Estrategia</span>
+        <div class="streak" id="streak">🔥 x1</div>
+        <div class="score-box"><div class="lbl">Puntaje</div><div class="val" id="gScore">0</div></div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-meta"><span id="progLabel">Ronda 1 de 10</span><span id="progPct">0%</span></div>
+        <div class="progress-track"><div class="progress-fill" id="progFill"></div></div>
+      </div>
+
+      <div class="q-head">
+        <div class="timer" id="timer">
+          <svg width="74" height="74" viewBox="0 0 74 74">
+            <circle class="ring-bg" cx="37" cy="37" r="32"></circle>
+            <circle class="ring" id="timerRing" cx="37" cy="37" r="32"></circle>
+          </svg>
+          <div class="num" id="timerNum">20</div>
+        </div>
+        <div class="question" id="questionText">…</div>
+      </div>
+
+      <div class="options" id="options"></div>
+      <div class="explain" id="explain"></div>
+    </div>
+  </section>
+
+  <!-- ============ RESULTS SCREEN ============ -->
+  <section id="results" class="screen">
+    <div class="panel">
+      <div class="result-hero">
+        <div class="level-badge" id="levelBadge">EXPERTO</div>
+        <div class="big-score" id="finalScore">0</div>
+        <div class="big-score-lbl">Puntaje final</div>
+      </div>
+
+      <div class="result-grid">
+        <div class="ring-card">
+          <div class="card-title">Aciertos</div>
+          <div class="pct-ring">
+            <svg width="170" height="170" viewBox="0 0 170 170">
+              <circle cx="85" cy="85" r="74" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12"></circle>
+              <circle id="pctRing" cx="85" cy="85" r="74" fill="none" stroke="#39ff14" stroke-width="12" stroke-linecap="round" transform="rotate(-90 85 85)"></circle>
+            </svg>
+            <div class="num"><b id="pctNum">0%</b><span id="pctSub">0/10 correctas</span></div>
+          </div>
+        </div>
+        <div class="radar-card">
+          <div class="card-title">Rendimiento por área</div>
+          <canvas id="radarChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="section-title">📋 Detalle de respuestas</div>
+      <table class="answers-table">
+        <thead><tr><th style="width:42px">#</th><th>Pregunta</th><th style="width:70px">Estado</th><th style="width:60px">Pts</th></tr></thead>
+        <tbody id="answersBody"></tbody>
+      </table>
+
+      <div class="section-title">🏆 Top 10 histórico</div>
+      <div class="history-list" id="historyList"></div>
+
+      <div class="btn-row">
+        <button class="btn ghost" id="againBtn">🔁 Jugar de nuevo</button>
+        <button class="btn" id="shareBtn">📤 Compartir</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* =========================================================
+   DATOS: 6 categorías × 10 preguntas (negocios LatAm)
+   Cada pregunta: q, opts[4], correct(index), exp
+   ========================================================= */
+const CATS = {
+  Estrategia:{ico:"♟️",color:"#7b5cff",q:[
+    {q:"¿Qué término describe a una startup latinoamericana valuada en más de USD 1.000 millones?",o:["Unicornio","Gacela","Cóndor","Jaguar"],c:0,e:"Un 'unicornio' es una startup con valuación superior a USD 1.000 M; Nubank y Rappi son ejemplos regionales."},
+    {q:"La estrategia de Mercado Libre de crear su propio brazo financiero se llama:",o:["Mercado Pago","Mercado Libre Bank","ML Capital","PagoLibre"],c:0,e:"Mercado Pago nació como medio de pago del marketplace y hoy es una fintech clave de la región."},
+    {q:"¿Qué ventaja competitiva buscó Bimbo al expandirse globalmente desde México?",o:["Economías de escala en distribución","Bajar la calidad","Cerrar mercados","Reducir marcas"],c:0,e:"Grupo Bimbo apostó por escala y una red de distribución masiva para liderar la panificación mundial."},
+    {q:"El análisis FODA evalúa fortalezas, oportunidades, debilidades y:",o:["Amenazas","Activos","Acciones","Alianzas"],c:0,e:"FODA = Fortalezas, Oportunidades, Debilidades y Amenazas (SWOT en inglés)."},
+    {q:"¿Qué modelo usó Rappi para crecer rápido en varias ciudades?",o:["Superapp de entregas on-demand","Franquicia de restaurantes","Venta de software","Banca tradicional"],c:0,e:"Rappi se posicionó como 'superapp' integrando delivery, pagos y más servicios."},
+    {q:"La 'ventaja del primer movimiento' (first mover) consiste en:",o:["Entrar primero a un mercado nuevo","Copiar al líder","Bajar precios siempre","Esperar competidores"],c:0,e:"El first mover captura clientes y marca antes que la competencia, aunque asume más riesgo."},
+    {q:"¿Qué estrategia siguió Falabella al integrar tiendas, banco y e-commerce?",o:["Integración / ecosistema","Desinversión","Outsourcing total","Liquidación"],c:0,e:"Falabella construyó un ecosistema retail-financiero-digital para retener al cliente."},
+    {q:"El 'océano azul' en estrategia se refiere a:",o:["Crear un mercado sin competencia","Guerra de precios","Mercado saturado","Copiar productos"],c:0,e:"La estrategia de océano azul busca espacios nuevos sin competidores en lugar de pelear en océanos rojos."},
+    {q:"¿Qué empresa chilena es referente regional en retail y centros comerciales?",o:["Cencosud","Pemex","Ecopetrol","Vale"],c:0,e:"Cencosud, fundada por Horst Paulmann, opera supermercados y malls en varios países de la región."},
+    {q:"La 'propuesta de valor' de una empresa responde principalmente a:",o:["Por qué el cliente debe elegirla","Cuántos empleados tiene","Su antigüedad","Su logo"],c:0,e:"La propuesta de valor explica el beneficio único que la empresa ofrece al cliente."}
+  ]},
+  Ventas:{ico:"🤝",color:"#00e5ff",q:[
+    {q:"En ventas, el 'funnel' o embudo describe:",o:["Las etapas del cliente hasta la compra","El sueldo del vendedor","El inventario","La nómina"],c:0,e:"El embudo va de prospecto a cliente: conciencia, interés, decisión y acción."},
+    {q:"¿Qué significa la sigla CRM tan usada por equipos comerciales?",o:["Gestión de relaciones con clientes","Costo real de marketing","Control de riesgo mensual","Cuenta regulada mixta"],c:0,e:"CRM = Customer Relationship Management, herramientas para gestionar clientes y oportunidades."},
+    {q:"El 'ticket promedio' mide:",o:["El gasto medio por compra","El número de empleados","El horario de cierre","La rotación de personal"],c:0,e:"El ticket promedio es el valor medio que gasta un cliente por transacción."},
+    {q:"Una técnica de venta que sugiere un producto superior se llama:",o:["Up-selling","Dumping","Offshoring","Factoring"],c:0,e:"El up-selling ofrece una versión de mayor valor; el cross-selling ofrece complementos."},
+    {q:"¿Qué es un 'lead' en el mundo comercial?",o:["Un cliente potencial","Una factura","Un descuento","Un proveedor"],c:0,e:"Un lead es un contacto interesado que aún no ha comprado, base del trabajo de prospección."},
+    {q:"El método de venta SPIN se enfoca en hacer preguntas de:",o:["Situación, Problema, Implicación y Necesidad","Solo precio","Solo cierre","Inventario"],c:0,e:"SPIN: Situation, Problem, Implication, Need-payoff; guía la conversación hacia la necesidad."},
+    {q:"En LatAm, vender 'fiado' tradicionalmente significa:",o:["Vender a crédito informal","Vender más barato","Vender al contado","Rematar stock"],c:0,e:"'Fiar' es entregar el producto y cobrar después, común en el comercio de barrio."},
+    {q:"La 'tasa de conversión' de ventas es:",o:["% de prospectos que compran","Total de empleados","Costo del local","Impuesto a pagar"],c:0,e:"La conversión mide cuántos prospectos se transforman en clientes reales."},
+    {q:"Un 'pipeline' de ventas representa:",o:["Las oportunidades en curso","El sueldo anual","La deuda","El alquiler"],c:0,e:"El pipeline muestra las oportunidades abiertas y su etapa, clave para proyectar ingresos."},
+    {q:"El 'cross-selling' consiste en:",o:["Vender productos complementarios","Despedir vendedores","Bajar el precio","Cerrar la tienda"],c:0,e:"El cross-selling ofrece artículos adicionales relacionados, como una funda con un teléfono."}
+  ]},
+  RRHH:{ico:"👥",color:"#ff8fb1",q:[
+    {q:"El proceso de incorporar y capacitar a un nuevo empleado se llama:",o:["Onboarding","Offboarding","Outsourcing","Headhunting"],c:0,e:"El onboarding integra al nuevo colaborador a la cultura, equipo y herramientas."},
+    {q:"¿Qué mide el 'clima laboral' en una empresa?",o:["La satisfacción del ambiente de trabajo","La temperatura","Las ventas","El inventario"],c:0,e:"El clima laboral evalúa cómo perciben los empleados su entorno y motivación."},
+    {q:"La 'rotación de personal' alta suele indicar:",o:["Problemas de retención","Más ganancias","Mejor clima","Más clientes"],c:0,e:"Una rotación elevada eleva costos de reclutamiento y suele señalar insatisfacción."},
+    {q:"En LatAm, el 'aguinaldo' es:",o:["Una gratificación legal anual","Un despido","Una multa","Un préstamo"],c:0,e:"El aguinaldo es una paga adicional obligatoria en muchos países de la región (fin de año)."},
+    {q:"¿Qué busca un 'headhunter'?",o:["Reclutar talento clave","Vender seguros","Cobrar deudas","Auditar cuentas"],c:0,e:"El headhunter o cazatalentos identifica y atrae perfiles ejecutivos o especializados."},
+    {q:"La evaluación 360° recoge feedback de:",o:["Jefes, pares y colaboradores","Solo el gerente","Solo clientes","Solo finanzas"],c:0,e:"La evaluación 360° suma perspectivas de todo el entorno del colaborador."},
+    {q:"El 'employer branding' se refiere a:",o:["La marca de la empresa como lugar para trabajar","El logo del producto","El precio de venta","El stock"],c:0,e:"El employer branding cuida la reputación de la empresa para atraer y retener talento."},
+    {q:"Un KPI común de RRHH es el índice de:",o:["Ausentismo","Inflación","Tipo de cambio","Importaciones"],c:0,e:"El ausentismo mide las faltas laborales y su impacto en la productividad."},
+    {q:"El 'salario emocional' incluye:",o:["Beneficios no monetarios","Solo el sueldo base","Impuestos","Multas"],c:0,e:"El salario emocional abarca flexibilidad, reconocimiento y desarrollo, más allá del dinero."},
+    {q:"La 'curva de aprendizaje' describe:",o:["Cómo mejora el desempeño con la práctica","El despido masivo","El precio de acciones","El inventario"],c:0,e:"La curva de aprendizaje muestra que el rendimiento mejora a medida que se gana experiencia."}
+  ]},
+  Finanzas:{ico:"💰",color:"#39ff14",q:[
+    {q:"El EBITDA mide las ganancias antes de:",o:["Intereses, impuestos, depreciación y amortización","Solo impuestos","Solo ventas","Solo sueldos"],c:0,e:"EBITDA refleja la rentabilidad operativa sin efectos financieros ni contables no monetarios."},
+    {q:"En LatAm, una causa frecuente de pérdida de valor del dinero es:",o:["La inflación","La deflación constante","El superávit","El ahorro"],c:0,e:"Varios países de la región han enfrentado alta inflación que erosiona el poder de compra."},
+    {q:"El 'flujo de caja' (cash flow) mide:",o:["Entradas y salidas de efectivo","El número de empleados","El logo","El inventario muerto"],c:0,e:"El flujo de caja indica la liquidez real disponible para operar la empresa."},
+    {q:"El ROI significa retorno sobre:",o:["La inversión","Las importaciones","El inventario","Los impuestos"],c:0,e:"ROI = Return On Investment; mide la ganancia relativa a lo invertido."},
+    {q:"Una 'tasa de interés' alta encarece principalmente:",o:["El crédito","El aire","La marca","El logo"],c:0,e:"A mayor tasa, más caro es financiarse, afectando inversión y consumo."},
+    {q:"El 'capital de trabajo' es:",o:["Activo corriente menos pasivo corriente","El sueldo del CEO","Las acciones","El alquiler"],c:0,e:"El capital de trabajo mide la liquidez para cubrir operaciones de corto plazo."},
+    {q:"¿Qué es el 'punto de equilibrio' (break-even)?",o:["Cuando ingresos igualan costos","Cuando se quiebra","La máxima ganancia","El cierre anual"],c:0,e:"En el break-even no hay pérdida ni ganancia: las ventas cubren exactamente los costos."},
+    {q:"El 'apalancamiento financiero' usa:",o:["Deuda para potenciar la inversión","Solo capital propio","Donaciones","Trueque"],c:0,e:"El apalancamiento emplea deuda para aumentar la capacidad de inversión y el potencial retorno (y riesgo)."},
+    {q:"La Bolsa Mexicana de Valores se conoce por sus siglas:",o:["BMV","NYSE","BVC","B3"],c:0,e:"La BMV es la principal bolsa de México; B3 es Brasil y BVC es Colombia."},
+    {q:"El 'margen de utilidad neta' se calcula como:",o:["Utilidad neta / ventas","Ventas / empleados","Activos / logo","Deuda / aire"],c:0,e:"El margen neto muestra qué porcentaje de las ventas se convierte en ganancia final."}
+  ]},
+  Marketing:{ico:"📣",color:"#ffd54a",q:[
+    {q:"Las clásicas 4P del marketing son producto, precio, plaza y:",o:["Promoción","Personal","Préstamo","Producción"],c:0,e:"Las 4P del marketing mix: Producto, Precio, Plaza (distribución) y Promoción."},
+    {q:"El 'engagement' en redes sociales mide:",o:["La interacción de la audiencia","El sueldo","El inventario","El alquiler"],c:0,e:"El engagement suma likes, comentarios y compartidos: qué tanto interactúa la audiencia."},
+    {q:"Un 'buyer persona' es:",o:["Un perfil ideal de cliente","Un proveedor","Un impuesto","Un local"],c:0,e:"El buyer persona representa al cliente objetivo para orientar mensajes y productos."},
+    {q:"El 'posicionamiento' de marca busca:",o:["Un lugar en la mente del consumidor","Más metros cuadrados","Bajar sueldos","Cerrar tiendas"],c:0,e:"El posicionamiento define cómo el público percibe la marca frente a la competencia."},
+    {q:"El marketing 'de boca en boca' se potencia hoy con:",o:["Influencers y reseñas","Telegramas","Fax","Cartas físicas"],c:0,e:"Las recomendaciones digitales y los influencers amplifican el voz a voz tradicional."},
+    {q:"El CAC en marketing es el costo de:",o:["Adquirir un cliente","Almacenar producto","Cerrar la empresa","Pagar impuestos"],c:0,e:"CAC = Costo de Adquisición de Cliente; clave para evaluar rentabilidad de campañas."},
+    {q:"Una marca latinoamericana icónica de cerveza es:",o:["Corona","Toyota","Samsung","Zara"],c:0,e:"Corona, de Grupo Modelo (México), es una de las cervezas más exportadas del mundo."},
+    {q:"El 'inbound marketing' atrae clientes mediante:",o:["Contenido de valor","Llamadas en frío","Spam","Vallas únicamente"],c:0,e:"El inbound atrae con contenido útil (blogs, videos) en lugar de interrumpir al usuario."},
+    {q:"El 'storytelling' en marketing consiste en:",o:["Contar historias que conectan","Bajar precios","Cerrar ventas a la fuerza","Auditar cuentas"],c:0,e:"El storytelling usa narrativas emocionales para crear vínculo con la marca."},
+    {q:"El 'CTR' de un anuncio mide:",o:["% de clics sobre impresiones","El costo del local","El sueldo","El stock"],c:0,e:"CTR = Click Through Rate; relaciona clics con cuántas veces se mostró el anuncio."}
+  ]},
+  IA:{ico:"🤖",color:"#a78bfa",q:[
+    {q:"En las empresas, un 'chatbot' de atención al cliente se basa en:",o:["Procesamiento de lenguaje natural","Hojas de cálculo","Fax","Telegramas"],c:0,e:"Los chatbots usan NLP (procesamiento de lenguaje natural) para entender y responder."},
+    {q:"¿Qué hace un modelo de 'machine learning'?",o:["Aprende patrones de los datos","Borra los datos","Imprime facturas","Cobra deudas"],c:0,e:"El machine learning detecta patrones en datos para predecir o clasificar sin reglas fijas."},
+    {q:"La IA 'generativa' se caracteriza por:",o:["Crear texto, imágenes o código nuevos","Solo sumar","Apagar servidores","Archivar papeles"],c:0,e:"La IA generativa produce contenido original a partir de lo aprendido en grandes datasets."},
+    {q:"Un uso común de IA en retail latinoamericano es:",o:["Recomendación de productos","Pintar paredes","Repartir físicamente","Cocinar"],c:0,e:"Los sistemas de recomendación personalizan ofertas y aumentan ventas en e-commerce."},
+    {q:"El 'sesgo' (bias) en un modelo de IA puede causar:",o:["Decisiones injustas","Más memoria RAM","Mejor wifi","Bajar impuestos"],c:0,e:"Un modelo entrenado con datos sesgados puede discriminar; por eso se vigila la equidad."},
+    {q:"La automatización con IA busca principalmente:",o:["Optimizar tareas repetitivas","Despedir a todos","Subir precios siempre","Cerrar la empresa"],c:0,e:"La automatización libera tiempo de tareas rutinarias para enfocar al equipo en mayor valor."},
+    {q:"Un 'prompt' en IA generativa es:",o:["La instrucción que se le da al modelo","Un impuesto","Un proveedor","Un descuento"],c:0,e:"El prompt es la indicación de texto que guía la respuesta del modelo."},
+    {q:"El 'análisis predictivo' usa datos para:",o:["Anticipar resultados futuros","Borrar el pasado","Pintar gráficos sin datos","Cerrar cuentas"],c:0,e:"El análisis predictivo proyecta tendencias futuras, como demanda o churn de clientes."},
+    {q:"En LatAm, las fintech aplican IA principalmente para:",o:["Detectar fraude y evaluar crédito","Repartir comida","Vender ropa","Fabricar autos"],c:0,e:"Las fintech usan IA para scoring crediticio y detección de fraude en tiempo real."},
+    {q:"La 'visión por computadora' permite a la IA:",o:["Interpretar imágenes y video","Solo leer texto","Cobrar facturas","Imprimir papeles"],c:0,e:"La visión por computadora reconoce objetos, rostros o productos a partir de imágenes."}
+  ]}
+};
+
+const DIFF = {
+  facil:{label:"Fácil",time:25,base:80,mult:1},
+  medio:{label:"Medio",time:20,base:100,mult:1.25},
+  dificil:{label:"Difícil",time:15,base:130,mult:1.5}
+};
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let state = null;
+const $ = s=>document.querySelector(s);
+const RING_LEN = 2*Math.PI*32; // timer circle
+const PCT_LEN = 2*Math.PI*74;  // results percentage ring
+
+/* ---- Build category chips ---- */
+const catChips = $("#catChips");
+let selectedCat = "Estrategia";
+Object.keys(CATS).forEach((name,i)=>{
+  const d=document.createElement("div");
+  d.className="chip"+(i===0?" sel":"");
+  d.dataset.cat=name;
+  d.innerHTML=`<span class="ico">${CATS[name].ico}</span>${name}`;
+  d.onclick=()=>{document.querySelectorAll('#catChips .chip').forEach(c=>c.classList.remove('sel'));d.classList.add('sel');selectedCat=name;};
+  catChips.appendChild(d);
+});
+let selectedDiff="medio";
+document.querySelectorAll('#diffChips .chip').forEach(c=>{
+  c.onclick=()=>{document.querySelectorAll('#diffChips .chip').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');selectedDiff=c.dataset.diff;};
+});
+
+/* ---- Screen helper ---- */
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$("#"+id).classList.add('active');window.scrollTo({top:0,behavior:'smooth'});}
+
+/* ---- START ---- */
+$("#startBtn").onclick=()=>{
+  const name=$("#playerName").value.trim();
+  if(!name){$("#startErr").textContent="Por favor ingresa tu nombre para comenzar.";$("#playerName").focus();return;}
+  $("#startErr").textContent="";
+  startGame(name,selectedCat,selectedDiff);
+};
+$("#playerName").addEventListener('keydown',e=>{if(e.key==='Enter')$("#startBtn").click();});
+
+function startGame(name,cat,diff){
+  // shuffle the 10 questions and shuffle options within each
+  const qs = CATS[cat].q.map(item=>{
+    const opts=item.o.map((text,idx)=>({text,correct:idx===item.c}));
+    shuffle(opts);
+    return {q:item.q,opts,exp:item.e,correctText:item.o[item.c]};
+  });
+  shuffle(qs);
+  state={
+    name,cat,diff,
+    cfg:DIFF[diff],
+    questions:qs,
+    idx:0,score:0,streak:0,maxStreak:0,
+    answers:[], // {correct:bool, pts, timeLeft}
+    timer:null,timeLeft:0,answered:false
+  };
+  $("#gName").textContent=name;
+  $("#avatar").textContent=name.charAt(0).toUpperCase();
+  $("#gCat").textContent=`${CATS[cat].ico} ${cat}`;
+  show('game');
+  renderQuestion();
+}
+
+/* ---- RENDER QUESTION ---- */
+function renderQuestion(){
+  const s=state;const item=s.questions[s.idx];
+  s.answered=false;
+  // progress
+  const pct=Math.round((s.idx/10)*100);
+  $("#progFill").style.width=pct+"%";
+  $("#progLabel").textContent=`Ronda ${s.idx+1} de 10`;
+  $("#progPct").textContent=pct+"%";
+  // score & streak
+  $("#gScore").textContent=s.score;
+  updateStreak();
+  // question
+  $("#questionText").textContent=item.q;
+  $("#explain").className="explain";$("#explain").innerHTML="";
+  // options
+  const wrap=$("#options");wrap.innerHTML="";
+  const letters=["A","B","C","D"];
+  item.opts.forEach((opt,i)=>{
+    const b=document.createElement("button");
+    b.className="opt";
+    b.innerHTML=`<span class="key">${letters[i]}</span><span>${opt.text}</span>`;
+    b.onclick=()=>selectAnswer(b,opt,item);
+    wrap.appendChild(b);
+  });
+  // timer
+  startTimer();
+}
+
+function updateStreak(){
+  const mult=streakMult(state.streak);
+  $("#streak").innerHTML=`🔥 x${mult}`;
+}
+function streakMult(streak){
+  if(streak>=5)return 3;
+  if(streak>=2)return 2;
+  return 1;
+}
+
+/* ---- TIMER ---- */
+function startTimer(){
+  const s=state;
+  clearInterval(s.timer);
+  s.timeLeft=s.cfg.time;
+  const ring=$("#timerRing");const num=$("#timerNum");const box=$("#timer");
+  ring.style.strokeDasharray=RING_LEN;
+  box.classList.remove('danger');
+  const draw=()=>{
+    num.textContent=s.timeLeft;
+    const frac=s.timeLeft/s.cfg.time;
+    ring.style.strokeDashoffset=RING_LEN*(1-frac);
+    if(s.timeLeft<=5)box.classList.add('danger');else box.classList.remove('danger');
+  };
+  draw();
+  s.timer=setInterval(()=>{
+    s.timeLeft--;
+    draw();
+    if(s.timeLeft<=0){clearInterval(s.timer);timeOut();}
+  },1000);
+}
+
+function timeOut(){
+  if(state.answered)return;
+  state.answered=true;
+  const item=state.questions[state.idx];
+  // reveal correct, mark as wrong (no answer)
+  const btns=document.querySelectorAll('.opt');
+  btns.forEach(b=>{
+    b.classList.add('locked');
+    const txt=b.querySelector('span:last-child').textContent;
+    if(txt===item.correctText)b.classList.add('correct');else b.classList.add('dim');
+  });
+  state.streak=0;
+  state.answers.push({correct:false,pts:0,timeLeft:0,q:item.q,chosen:"⏱️ Sin respuesta",correctText:item.correctText});
+  $("#gScore").textContent=state.score;
+  updateStreak();
+  showExplain(item,false,"⏱️ ¡Se acabó el tiempo!");
+  nextAfter();
+}
+
+/* ---- SELECT ANSWER ---- */
+function selectAnswer(btn,opt,item){
+  const s=state;
+  if(s.answered)return;
+  s.answered=true;
+  clearInterval(s.timer);
+  const btns=document.querySelectorAll('.opt');
+  btns.forEach(b=>b.classList.add('locked'));
+
+  if(opt.correct){
+    btn.classList.add('correct');
+    // points: base + time bonus, times streak multiplier
+    s.streak++;
+    s.maxStreak=Math.max(s.maxStreak,s.streak);
+    const mult=streakMult(s.streak-1>=0?s.streak:1); // multiplier applies on this correct
+    const m=streakMult(s.streak);
+    const timeBonus=Math.round(s.timeLeft*4);
+    const pts=Math.round((s.cfg.base+timeBonus)*m);
+    s.score+=pts;
+    $("#gScore").textContent=s.score;
+    floatPoints(btn,"+"+pts);
+    pulseStreak();
+    updateStreak();
+    s.answers.push({correct:true,pts,timeLeft:s.timeLeft,q:item.q,chosen:opt.text,correctText:item.correctText});
+    showExplain(item,true,`✅ ¡Correcto! +${pts} pts ${m>1?'(racha x'+m+')':''}`);
+  }else{
+    btn.classList.add('wrong');
+    btn.classList.add('shake');
+    // reveal the right one
+    btns.forEach(b=>{
+      const txt=b.querySelector('span:last-child').textContent;
+      if(txt===item.correctText)b.classList.add('correct');
+    });
+    s.streak=0;
+    updateStreak();
+    s.answers.push({correct:false,pts:0,timeLeft:s.timeLeft,q:item.q,chosen:opt.text,correctText:item.correctText});
+    showExplain(item,false,`❌ Incorrecto. Respuesta: ${item.correctText}`);
+  }
+  nextAfter();
+}
+
+function showExplain(item,ok,head){
+  const el=$("#explain");
+  el.className="explain show";
+  el.innerHTML=`<b>${head}</b><br>${item.exp}`;
+}
+
+function nextAfter(){
+  // brief explanation pause then advance
+  setTimeout(()=>{
+    state.idx++;
+    if(state.idx>=10){finish();}
+    else renderQuestion();
+  },1700);
+}
+
+/* ---- FLOATING POINTS ---- */
+function floatPoints(btn,text){
+  const r=btn.getBoundingClientRect();
+  const el=document.createElement('div');
+  el.className='float-pts';
+  el.textContent=text;
+  el.style.left=(r.left+r.width/2-20)+'px';
+  el.style.top=(r.top+r.height/2-20)+'px';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),1100);
+}
+function pulseStreak(){
+  const el=$("#streak");el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse');
+}
+
+/* =========================================================
+   FINISH / RESULTS
+   ========================================================= */
+function finish(){
+  const s=state;
+  $("#progFill").style.width="100%";
+  const correct=s.answers.filter(a=>a.correct).length;
+  const pct=Math.round((correct/10)*100);
+  // level
+  let level,color;
+  if(pct>=90){level="EXPERTO";color="linear-gradient(135deg,#39ff14,#11d18c)";}
+  else if(pct>=70){level="AVANZADO";color="linear-gradient(135deg,#00e5ff,#7b5cff)";}
+  else if(pct>=40){level="INTERMEDIO";color="linear-gradient(135deg,#ffd54a,#ff9f43)";}
+  else{level="PRINCIPIANTE";color="linear-gradient(135deg,#ff3b5c,#ff7a90)";}
+  const badge=$("#levelBadge");badge.textContent=level;badge.style.background=color;
+  badge.style.color = pct>=70?"#062b12":"#2a1004";
+
+  // save history BEFORE rendering list
+  saveHistory({name:s.name,cat:s.cat,diff:s.cfg.label,score:s.score,pct,date:Date.now()});
+
+  show('results');
+  // animated score counter
+  animateCount($("#finalScore"),0,s.score,1200);
+  // percentage ring
+  const ring=$("#pctRing");
+  ring.style.strokeDasharray=PCT_LEN;
+  ring.style.strokeDashoffset=PCT_LEN;
+  ring.style.transition="stroke-dashoffset 1.3s ease";
+  ring.style.stroke = pct>=70?"#39ff14":(pct>=40?"#ffd54a":"#ff3b5c");
+  $("#pctSub").textContent=`${correct}/10 correctas`;
+  setTimeout(()=>{ring.style.strokeDashoffset=PCT_LEN*(1-pct/100);},120);
+  animateCount($("#pctNum"),0,pct,1300,"%");
+
+  renderAnswers();
+  renderRadar();
+  renderHistory();
+
+  if(pct>=70)launchConfetti();
+}
+
+function animateCount(el,from,to,dur,suffix=""){
+  const start=performance.now();
+  function step(now){
+    const t=Math.min((now-start)/dur,1);
+    const eased=1-Math.pow(1-t,3);
+    el.textContent=Math.round(from+(to-from)*eased)+suffix;
+    if(t<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function renderAnswers(){
+  const body=$("#answersBody");body.innerHTML="";
+  state.answers.forEach((a,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><b>${i+1}</b></td>
+      <td><div class="q-mini">${a.q}</div>
+          <div class="q-sub">Tu respuesta: ${a.chosen}${a.correct?'':` · Correcta: <span style="color:var(--neon)">${a.correctText}</span>`}</div></td>
+      <td>${a.correct?'<span class="tag-ok">✓ Bien</span>':'<span class="tag-no">✗ Mal</span>'}</td>
+      <td><b style="color:${a.correct?'var(--neon)':'var(--muted)'}">${a.pts}</b></td>`;
+    body.appendChild(tr);
+  });
+}
+
+let radarChart=null;
+function renderRadar(){
+  // For a single category quiz we break performance into 5 "competencias"
+  // derived from question buckets so the radar is meaningful.
+  const s=state;
+  const buckets=["Conocimiento","Velocidad","Precisión","Constancia","Estrategia"];
+  const correct=s.answers.filter(a=>a.correct).length;
+  const avgTime=s.answers.reduce((t,a)=>t+a.timeLeft,0)/10;
+  const knowledge=(correct/10)*100;
+  const speed=Math.min(100,Math.round((avgTime/s.cfg.time)*100));
+  const precision=Math.round((correct/10)*100);
+  const constancia=Math.round((s.maxStreak/10)*100*1.6);
+  // strategy: correctness on second half of quiz (sustained focus)
+  const second=s.answers.slice(5);
+  const strat=Math.round((second.filter(a=>a.correct).length/5)*100);
+  const data=[knowledge,speed,precision,Math.min(100,constancia),strat].map(v=>Math.round(v));
+
+  if(radarChart)radarChart.destroy();
+  const ctx=$("#radarChart").getContext('2d');
+  radarChart=new Chart(ctx,{
+    type:'radar',
+    data:{labels:buckets,datasets:[{
+      label:'Tu rendimiento',data,
+      fill:true,
+      backgroundColor:'rgba(57,255,20,.18)',
+      borderColor:'#39ff14',
+      pointBackgroundColor:'#00e5ff',
+      pointBorderColor:'#fff',
+      borderWidth:2,pointRadius:4
+    }]},
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false}},
+      scales:{r:{
+        min:0,max:100,
+        angleLines:{color:'rgba(255,255,255,.12)'},
+        grid:{color:'rgba(255,255,255,.12)'},
+        pointLabels:{color:'#cfd0ff',font:{size:11,family:'Poppins',weight:'600'}},
+        ticks:{display:false,stepSize:25}
+      }}
+    }
+  });
+}
+
+/* =========================================================
+   HISTORY (localStorage top 10)
+   ========================================================= */
+const HKEY="triviaEmpresarial_top10";
+function loadHistory(){try{return JSON.parse(localStorage.getItem(HKEY))||[];}catch(e){return[];}}
+function saveHistory(entry){
+  let h=loadHistory();
+  h.push(entry);
+  h.sort((a,b)=>b.score-a.score);
+  h=h.slice(0,10);
+  try{localStorage.setItem(HKEY,JSON.stringify(h));}catch(e){}
+}
+function renderHistory(){
+  const list=$("#historyList");list.innerHTML="";
+  const h=loadHistory();
+  if(!h.length){list.innerHTML='<div class="hist-empty">Aún no hay partidas registradas. ¡Sé el primero!</div>';return;}
+  h.forEach((e,i)=>{
+    const row=document.createElement('div');
+    row.className='hist-row';
+    const rankCls=i===0?'g1':i===1?'g2':i===2?'g3':'';
+    const d=new Date(e.date);
+    const dateStr=d.toLocaleDateString('es',{day:'2-digit',month:'short'});
+    const me=(e.name===state.name && e.score===state.score && Math.abs(e.date-Date.now())<5000);
+    row.innerHTML=`
+      <div class="hist-rank ${rankCls}">${i+1}</div>
+      <div>
+        <div class="hist-name">${e.name}${me?' <span style="color:var(--accent2);font-size:11px">(tú)</span>':''}</div>
+        <div class="hist-meta">${CATS[e.cat]?CATS[e.cat].ico:''} ${e.cat} · ${e.diff} · ${e.pct}% · ${dateStr}</div>
+      </div>
+      <div class="hist-score">${e.score}</div>`;
+    if(me)row.style.borderColor="var(--accent2)";
+    list.appendChild(row);
+  });
+}
+
+/* ---- Buttons on results ---- */
+$("#againBtn").onclick=()=>{$("#playerName").value=state?state.name:"";show('start');};
+$("#shareBtn").onclick=()=>{
+  const s=state;const correct=s.answers.filter(a=>a.correct).length;
+  const txt=`🎯 Trivia Empresarial — ${s.cat}\n${s.name}: ${s.score} pts · ${correct}/10 aciertos · Nivel ${$("#levelBadge").textContent}\n¿Puedes superarme?`;
+  if(navigator.share){navigator.share({title:'Trivia Empresarial',text:txt}).catch(()=>{});}
+  else if(navigator.clipboard){navigator.clipboard.writeText(txt).then(()=>{
+    const b=$("#shareBtn");const o=b.textContent;b.textContent="✅ ¡Copiado!";setTimeout(()=>b.textContent=o,1800);
+  });}
+};
+
+/* =========================================================
+   CONFETTI
+   ========================================================= */
+function launchConfetti(){
+  const cv=$("#confetti");cv.style.display="block";
+  const ctx=cv.getContext('2d');
+  cv.width=innerWidth;cv.height=innerHeight;
+  const colors=["#39ff14","#00e5ff","#7b5cff","#ffd54a","#ff3b5c","#fff"];
+  const N=160;const parts=[];
+  for(let i=0;i<N;i++){
+    parts.push({
+      x:Math.random()*cv.width,y:-20-Math.random()*cv.height*0.4,
+      r:5+Math.random()*7,c:colors[Math.floor(Math.random()*colors.length)],
+      vy:2+Math.random()*4,vx:-2+Math.random()*4,
+      rot:Math.random()*360,vr:-6+Math.random()*12,
+      shape:Math.random()>0.5?'rect':'circ'
+    });
+  }
+  let frames=0;
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    parts.forEach(p=>{
+      p.y+=p.vy;p.x+=p.vx;p.rot+=p.vr;p.vy+=0.03;
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);ctx.fillStyle=p.c;
+      if(p.shape==='rect')ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*1.6);
+      else{ctx.beginPath();ctx.arc(0,0,p.r/1.5,0,7);ctx.fill();}
+      ctx.restore();
+    });
+    frames++;
+    if(frames<260)requestAnimationFrame(draw);
+    else{ctx.clearRect(0,0,cv.width,cv.height);cv.style.display="none";}
+  }
+  draw();
+}
+window.addEventListener('resize',()=>{const cv=$("#confetti");if(cv.style.display==='block'){cv.width=innerWidth;cv.height=innerHeight;}});
+
+/* ---- utils ---- */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+</script>
+</body>
+</html>
